@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TuneGrab — Playlist Downloader from Any Source</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f5f2eb;
+  --bg2:#ede9e0;
+  --bg3:#e2ddd3;
+  --card:#fff;
+  --text:#1a1814;
+  --muted:#7a7568;
+  --faint:#b5b0a7;
+  --accent:#d4502a;
+  --accent2:#e87040;
+  --accentbg:#fdf0eb;
+  --green:#1f7a4a;
+  --greenbg:#e8f5ee;
+  --blue:#1a5eb8;
+  --bluebg:#e8f0fc;
+  --border:#d8d3c9;
+  --radius:16px;
+  --radius-sm:10px;
+  --shadow:0 2px 12px rgba(26,24,20,0.08);
+  --shadow-lg:0 8px 40px rgba(26,24,20,0.14);
+}
+
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:'Instrument Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  line-height:1.6;
+}
+
+/* ── NOISE OVERLAY ── */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:1;
+}
+
+.container{max-width:860px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+
+/* ── HEADER ── */
+header{padding:32px 0 0;display:flex;align-items:center;justify-content:space-between}
+.logo{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-weight:900;font-size:24px;
+  letter-spacing:-0.5px;color:var(--text);
+  text-decoration:none;
+}
+.logo-dot{
+  width:34px;height:34px;
+  background:var(--accent);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;
+}
+.logo em{color:var(--accent);font-style:normal}
+.header-note{
+  font-size:12px;color:var(--muted);
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:100px;
+  padding:5px 14px;
+}
+
+/* ── HERO ── */
+.hero{padding:52px 0 40px;text-align:center}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--accentbg);
+  border:1px solid rgba(212,80,42,0.2);
+  border-radius:100px;
+  padding:5px 16px;
+  font-size:12px;font-weight:500;
+  color:var(--accent);
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+  margin-bottom:22px;
+}
+.hero-eyebrow span{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+.hero h1{
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-weight:900;
+  font-size:clamp(36px,6vw,62px);
+  line-height:1.0;
+  letter-spacing:-2px;
+  margin-bottom:18px;
+  color:var(--text);
+}
+.hero h1 em{
+  font-style:normal;
+  color:var(--accent);
+  position:relative;
+}
+.hero h1 em::after{
+  content:'';
+  position:absolute;
+  bottom:-2px;left:0;right:0;
+  height:3px;
+  background:var(--accent);
+  border-radius:2px;
+  opacity:0.4;
+}
+.hero p{
+  color:var(--muted);font-size:17px;
+  max-width:520px;margin:0 auto 36px;
+  line-height:1.65;
+}
+
+/* ── SOURCE ICONS ── */
+.source-pills{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
+  margin-bottom:40px;
+}
+.source-pill{
+  display:flex;align-items:center;gap:7px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:100px;
+  padding:7px 16px;
+  font-size:13px;font-weight:500;
+  color:var(--text);
+  box-shadow:var(--shadow);
+}
+.source-pill .icon{font-size:16px}
+
+/* ── INPUT CARD ── */
+.input-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:28px;
+  box-shadow:var(--shadow-lg);
+  margin-bottom:20px;
+}
+.input-label{
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-weight:700;font-size:15px;
+  margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.input-row{display:flex;gap:10px;margin-bottom:16px}
+.url-input{
+  flex:1;
+  background:var(--bg);
+  border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:13px 16px;
+  font-family:'Instrument Sans',sans-serif;
+  font-size:15px;
+  color:var(--text);
+  outline:none;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.url-input::placeholder{color:var(--faint)}
+.url-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(212,80,42,0.12)}
+.btn-fetch{
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  border-radius:var(--radius-sm);
+  padding:13px 26px;
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-size:15px;font-weight:700;
+  cursor:pointer;
+  transition:all 0.2s;
+  white-space:nowrap;
+  display:flex;align-items:center;gap:8px;
+}
+.btn-fetch:hover:not(:disabled){background:var(--accent2);transform:translateY(-1px);box-shadow:0 6px 24px rgba(212,80,42,0.3)}
+.btn-fetch:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+/* ── FORMAT ROW ── */
+.format-row{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  padding-top:16px;
+  border-top:1px solid var(--bg2);
+}
+.format-row label{font-size:13px;color:var(--muted);font-weight:500}
+.fmt-group{display:flex;gap:6px}
+.fmt-btn{
+  background:var(--bg);
+  border:1.5px solid var(--border);
+  border-radius:8px;
+  padding:6px 14px;
+  font-family:'Instrument Sans',sans-serif;
+  font-size:13px;font-weight:500;
+  color:var(--muted);
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.fmt-btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.fmt-btn:not(.active):hover{color:var(--text);border-color:var(--text)}
+
+/* ── SUPPORTED HINT ── */
+.supported-hint{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  font-size:12px;color:var(--muted);
+  margin-top:14px;
+}
+.supported-hint strong{color:var(--text);font-weight:500}
+
+/* ── STATUS BAR ── */
+.status-bar{
+  display:none;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:14px 18px;
+  margin-bottom:16px;
+  align-items:center;gap:12px;
+  font-size:14px;
+}
+.status-bar.show{display:flex}
+.status-spinner{
+  width:18px;height:18px;
+  border:2px solid var(--border);
+  border-top-color:var(--accent);
+  border-radius:50%;
+  animation:spin 0.7s linear infinite;
+  flex-shrink:0;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status-text{flex:1;color:var(--muted)}
+.status-text strong{color:var(--text)}
+
+/* ── ERROR ── */
+.error-bar{
+  display:none;
+  background:#fff5f5;
+  border:1px solid #fcc;
+  border-radius:var(--radius-sm);
+  padding:12px 16px;
+  margin-bottom:16px;
+  font-size:14px;
+  color:#c0392b;
+  align-items:flex-start;gap:10px;
+}
+.error-bar.show{display:flex}
+
+/* ── PLAYLIST HEADER ── */
+.playlist-header{
+  display:none;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:22px 24px;
+  margin-bottom:16px;
+  align-items:center;gap:18px;
+  box-shadow:var(--shadow);
+}
+.playlist-header.show{display:flex}
+.pl-cover{
+  width:72px;height:72px;
+  border-radius:12px;
+  background:var(--bg2);
+  object-fit:cover;
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;
+}
+.pl-info{flex:1;min-width:0}
+.pl-name{
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-weight:800;font-size:20px;
+  letter-spacing:-0.3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin-bottom:4px;
+}
+.pl-meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px}
+.pl-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--bg2);
+  border-radius:100px;
+  padding:3px 10px;
+  font-size:12px;font-weight:500;
+}
+.pl-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn-dl-all{
+  background:var(--accent);color:#fff;
+  border:none;border-radius:var(--radius-sm);
+  padding:10px 20px;
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-size:14px;font-weight:700;
+  cursor:pointer;
+  display:flex;align-items:center;gap:7px;
+  transition:all 0.2s;
+  white-space:nowrap;
+}
+.btn-dl-all:hover{background:var(--accent2);transform:translateY(-1px)}
+.btn-open-all{
+  background:none;border:1.5px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:10px 16px;
+  font-family:'Instrument Sans',sans-serif;
+  font-size:13px;font-weight:500;color:var(--muted);
+  cursor:pointer;transition:all 0.15s;
+  white-space:nowrap;
+}
+.btn-open-all:hover{color:var(--text);border-color:var(--text)}
+
+/* ── TRACK LIST ── */
+.track-list{display:flex;flex-direction:column;gap:8px;margin-bottom:32px}
+
+.track-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:12px 16px;
+  display:flex;align-items:center;gap:14px;
+  transition:border-color 0.15s,box-shadow 0.15s;
+}
+.track-card:hover{border-color:var(--accent);box-shadow:0 2px 12px rgba(212,80,42,0.08)}
+.track-num{
+  width:28px;height:28px;
+  border-radius:50%;
+  background:var(--bg2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:500;color:var(--muted);
+  flex-shrink:0;
+}
+.track-thumb{
+  width:44px;height:44px;
+  border-radius:8px;
+  background:var(--bg2);
+  object-fit:cover;
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;overflow:hidden;
+}
+.track-thumb img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.track-info{flex:1;min-width:0}
+.track-title{
+  font-weight:500;font-size:14px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin-bottom:2px;
+}
+.track-artist{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-status{
+  flex-shrink:0;
+  display:flex;align-items:center;gap:8px;
+}
+.status-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--bg3);
+}
+.status-dot.found{background:var(--green)}
+.status-dot.searching{
+  background:var(--accent);
+  animation:pulse 1s infinite;
+}
+.status-dot.error{background:#e74c3c}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+.btn-track-dl{
+  background:var(--greenbg);
+  border:1px solid rgba(31,122,74,0.2);
+  border-radius:8px;
+  padding:6px 14px;
+  font-family:'Instrument Sans',sans-serif;
+  font-size:12px;font-weight:500;
+  color:var(--green);
+  cursor:pointer;
+  display:flex;align-items:center;gap:6px;
+  transition:all 0.15s;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.btn-track-dl:hover{background:var(--green);color:#fff}
+.btn-track-yt{
+  background:var(--bluebg);
+  border:1px solid rgba(26,94,184,0.2);
+  border-radius:8px;
+  padding:6px 12px;
+  font-size:12px;font-weight:500;
+  color:var(--blue);
+  cursor:pointer;
+  text-decoration:none;
+  transition:all 0.15s;
+  white-space:nowrap;
+}
+.btn-track-yt:hover{background:var(--blue);color:#fff}
+.btn-track-searching{
+  font-size:12px;color:var(--faint);
+  padding:6px 12px;
+}
+
+/* ── PROGRESS STRIP ── */
+.progress-strip{
+  display:none;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:14px 18px;
+  margin-bottom:16px;
+}
+.progress-strip.show{display:block}
+.prog-header{
+  display:flex;justify-content:space-between;
+  font-size:13px;margin-bottom:8px;
+}
+.prog-label{font-weight:500}
+.prog-pct{color:var(--accent);font-weight:600}
+.prog-bg{background:var(--bg2);height:5px;border-radius:100px;overflow:hidden}
+.prog-fill{
+  height:100%;background:var(--accent);
+  border-radius:100px;
+  transition:width 0.4s ease;
+  width:0%;
+}
+
+/* ── HOW IT WORKS ── */
+.how-section{
+  border-top:1px solid var(--border);
+  padding:48px 0 56px;
+  text-align:center;
+}
+.how-title{
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-weight:900;font-size:28px;
+  letter-spacing:-0.5px;
+  margin-bottom:32px;
+}
+.steps{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+  text-align:left;
+}
+@media(max-width:600px){.steps{grid-template-columns:1fr}}
+.step{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:22px;
+}
+.step-num{
+  width:36px;height:36px;
+  background:var(--accentbg);
+  border:1.5px solid rgba(212,80,42,0.2);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-weight:800;font-size:16px;
+  color:var(--accent);
+  margin-bottom:14px;
+}
+.step-title{
+  font-family:'Cabinet Grotesk',sans-serif;
+  font-weight:700;font-size:15px;
+  margin-bottom:6px;
+}
+.step-desc{font-size:13px;color:var(--muted);line-height:1.6}
+
+/* ── LEGAL NOTICE ── */
+.legal{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:16px 20px;
+  font-size:12px;color:var(--muted);
+  line-height:1.7;
+  margin-bottom:32px;
+}
+.legal strong{color:var(--text)}
+
+/* ── FOOTER ── */
+footer{
+  text-align:center;padding:24px 0 40px;
+  font-size:13px;color:var(--muted);
+  border-top:1px solid var(--border);
+}
+footer a{color:var(--accent);text-decoration:none}
+
+/* ── RESPONSIVE ── */
+@media(max-width:540px){
+  .input-row{flex-direction:column}
+  .playlist-header{flex-direction:column;align-items:flex-start}
+  .pl-actions{width:100%}
+  .btn-dl-all{flex:1;justify-content:center}
+}
+
+/* ── DEMO PASTE BUTTONS ── */
+.demo-row{
+  display:flex;flex-wrap:wrap;gap:7px;
+  margin-top:12px;
+}
+.demo-btn{
+  background:none;
+  border:1px dashed var(--border);
+  border-radius:100px;
+  padding:5px 13px;
+  font-size:12px;color:var(--muted);
+  cursor:pointer;
+  transition:all 0.15s;
+  font-family:'Instrument Sans',sans-serif;
+}
+.demo-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accentbg)}
+
+.cobalt-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:100px;padding:3px 10px;
+  font-size:11px;color:var(--muted);
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <a class="logo" href="#">
+      <div class="logo-dot">🎵</div>
+      Tune<em>Grab</em>
+    </a>
+    <div class="header-note">100% Free · No Signup</div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-eyebrow"><span></span> Playlist → Download in seconds</div>
+    <h1>Any playlist.<br><em>Every song.</em> Downloaded.</h1>
+    <p>Paste a playlist link from Spotify, YouTube, Apple Music, or Amazon Music — we find each song on YouTube and give you a direct download link for free.</p>
+    <div class="source-pills">
+      <div class="source-pill"><span class="icon">🟢</span> Spotify</div>
+      <div class="source-pill"><span class="icon">▶️</span> YouTube</div>
+      <div class="source-pill"><span class="icon">🍎</span> Apple Music</div>
+      <div class="source-pill"><span class="icon">🎵</span> Amazon Music</div>
+      <div class="source-pill"><span class="icon">💚</span> Deezer</div>
+      <div class="source-pill"><span class="icon">🔗</span> SoundCloud</div>
+    </div>
+  </section>
+
+  <!-- INPUT CARD -->
+  <div class="input-card">
+    <div class="input-label">📋 Paste your playlist link</div>
+    <div class="input-row">
+      <input class="url-input" id="url-input" type="url" placeholder="https://open.spotify.com/playlist/... or any playlist URL"/>
+      <button class="btn-fetch" id="btn-fetch" onclick="handleFetch()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Analyze
+      </button>
+    </div>
+
+    <div class="format-row">
+      <label>Download as:</label>
+      <div class="fmt-group" id="fmt-group">
+        <button class="fmt-btn active" data-fmt="mp3" onclick="setFmt(this,'mp3')">MP3 Audio</button>
+        <button class="fmt-btn" data-fmt="mp4" onclick="setFmt(this,'mp4')">MP4 Video</button>
+      </div>
+    </div>
+
+    <div class="demo-row">
+      <span style="font-size:12px;color:var(--faint);margin-right:4px">Try example:</span>
+      <button class="demo-btn" onclick="pasteDemo('spotify')">🟢 Spotify playlist</button>
+      <button class="demo-btn" onclick="pasteDemo('youtube')">▶️ YouTube playlist</button>
+      <button class="demo-btn" onclick="pasteDemo('soundcloud')">🟠 SoundCloud set</button>
+    </div>
+  </div>
+
+  <!-- STATUS / ERROR / PROGRESS -->
+  <div class="status-bar" id="status-bar">
+    <div class="status-spinner"></div>
+    <div class="status-text" id="status-text">Analyzing playlist…</div>
+  </div>
+  <div class="error-bar" id="error-bar">
+    <span>⚠️</span><span id="error-msg"></span>
+  </div>
+  <div class="progress-strip" id="prog-strip">
+    <div class="prog-header">
+      <span class="prog-label" id="prog-label">Searching YouTube…</span>
+      <span class="prog-pct" id="prog-pct">0 / 0</span>
+    </div>
+    <div class="prog-bg"><div class="prog-fill" id="prog-fill"></div></div>
+  </div>
+
+  <!-- PLAYLIST HEADER -->
+  <div class="playlist-header" id="pl-header">
+    <div class="pl-cover" id="pl-cover">🎵</div>
+    <div class="pl-info">
+      <div class="pl-name" id="pl-name">Playlist</div>
+      <div class="pl-meta" id="pl-meta"></div>
+    </div>
+    <div class="pl-actions">
+      <button class="btn-dl-all" id="btn-dl-all" onclick="downloadAll()">
+        ⬇ Download All
+      </button>
+      <button class="btn-open-all" onclick="openAllYT()">Open All on YouTube</button>
+    </div>
+  </div>
+
+  <!-- TRACK LIST -->
+  <div class="track-list" id="track-list"></div>
+
+  <!-- LEGAL -->
+  <div class="legal" id="legal-notice" style="display:none">
+    <strong>ℹ️ How downloads work:</strong> TuneGrab matches your playlist tracks to publicly available YouTube videos and uses <a href="https://cobalt.tools" target="_blank" style="color:var(--accent)">cobalt.tools</a> — a free, open-source, ad-free download proxy — to fetch the audio/video. Downloads are for <strong>personal use only</strong>. We do not host, store, or cache any media. You are responsible for complying with copyright law in your country.
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-section">
+    <div class="how-title">How TuneGrab works</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Paste any playlist link</div>
+        <div class="step-desc">Spotify, YouTube, Apple Music, Deezer, SoundCloud, Amazon Music — we handle all major platforms.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">We find each track on YouTube</div>
+        <div class="step-desc">TuneGrab reads the song names and artists from your playlist, then searches YouTube for the best match for each track.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Download MP3 or MP4 free</div>
+        <div class="step-desc">Each matched track gets a download button powered by cobalt.tools — open-source, no ads, no tracking, completely free.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Powered by <a href="https://cobalt.tools" target="_blank">cobalt.tools</a> · Open source · No tracking · Personal use only
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+// ── STATE ──────────────────────────────────────────
+let currentFormat = 'mp3';
+let tracks = [];
+let ytResults = {};
+const COBALT_INSTANCES = [
+  'https://cobalt.tools',
+  'https://co.wuk.sh',
+  'https://api.cobalt.tools'
+];
+
+// ── DEMO PASTES ────────────────────────────────────
+const DEMOS = {
+  spotify: 'https://open.spotify.com/playlist/37i9dQZF1EVJHK7Q1TBABQ',
+  youtube: 'https://www.youtube.com/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI',
+  soundcloud: 'https://soundcloud.com/discover'
+};
+function pasteDemo(type){
+  document.getElementById('url-input').value = DEMOS[type];
+}
+function setFmt(btn, fmt){
+  currentFormat = fmt;
+  document.querySelectorAll('.fmt-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── UI HELPERS ─────────────────────────────────────
+function showStatus(msg){ 
+  document.getElementById('status-bar').classList.add('show');
+  document.getElementById('status-text').innerHTML = msg;
+}
+function hideStatus(){ document.getElementById('status-bar').classList.remove('show'); }
+function showError(msg){ 
+  hideStatus();
+  document.getElementById('error-bar').classList.add('show');
+  document.getElementById('error-msg').textContent = msg;
+}
+function hideError(){ document.getElementById('error-bar').classList.remove('show'); }
+function showProg(done, total){
+  document.getElementById('prog-strip').classList.add('show');
+  document.getElementById('prog-pct').textContent = done + ' / ' + total;
+  document.getElementById('prog-fill').style.width = Math.round(done/total*100)+'%';
+  document.getElementById('prog-label').textContent = done < total ? 'Matching tracks on YouTube…' : 'All tracks matched!';
+}
+function hideProg(){ document.getElementById('prog-strip').classList.remove('show'); }
+
+// ── DETECT PLATFORM ────────────────────────────────
+function detectPlatform(url){
+  if(url.includes('open.spotify.com')) return 'spotify';
+  if(url.includes('spotify.com')) return 'spotify';
+  if(url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube';
+  if(url.includes('music.apple.com')) return 'apple';
+  if(url.includes('music.amazon.com') || url.includes('amazon.com/music')) return 'amazon';
+  if(url.includes('deezer.com')) return 'deezer';
+  if(url.includes('soundcloud.com')) return 'soundcloud';
+  if(url.includes('tidal.com')) return 'tidal';
+  return 'unknown';
+}
+
+// ── FETCH & PARSE PLAYLIST ─────────────────────────
+async function fetchPlaylistData(url, platform){
+  // For YouTube playlists, we can extract directly from the page
+  if(platform === 'youtube'){
+    return fetchYouTubePlaylist(url);
+  }
+  // For all others, fetch the page HTML and parse metadata
+  return fetchGenericPlaylist(url, platform);
+}
+
+async function fetchYouTubePlaylist(url){
+  // Extract playlist ID
+  const match = url.match(/[?&]list=([^&]+)/);
+  if(!match) throw new Error('Could not find YouTube playlist ID in URL.');
+  const listId = match[1];
+  
+  // Fetch via noembed / YouTube oEmbed to get title, then scrape via a CORS proxy
+  const proxyUrl = 'https://api.allorigins.win/get?url=' + encodeURIComponent(
+    'https://www.youtube.com/playlist?list=' + listId
+  );
+  showStatus('Fetching YouTube playlist data…');
+  const res = await fetch(proxyUrl);
+  const json = await res.json();
+  if(!json.contents) throw new Error('Could not fetch YouTube playlist. Make sure it is public.');
+  
+  const html = json.contents;
+  
+  // Parse playlist title
+  const titleMatch = html.match(/<title>([^<]+)<\/title>/);
+  const plTitle = titleMatch ? titleMatch[1].replace(' - YouTube','').trim() : 'YouTube Playlist';
+  
+  // Parse tracks from ytInitialData JSON embedded in page
+  const dataMatch = html.match(/var ytInitialData = ({.+?});<\/script>/s) ||
+                    html.match(/ytInitialData\s*=\s*({.+?});\s*(?:var |<\/script)/s);
+  
+  if(!dataMatch){
+    // Fallback: try to extract from simpler patterns
+    return parseYTFallback(html, plTitle, listId);
+  }
+  
+  try{
+    const data = JSON.parse(dataMatch[1]);
+    const items = [];
+    
+    // Deep search for videoRenderer objects
+    function extract(obj){
+      if(!obj || typeof obj !== 'object') return;
+      if(obj.videoId && obj.title){
+        const title = obj.title.runs ? obj.title.runs.map(r=>r.text).join('') : (obj.title.simpleText || '');
+        const channel = obj.shortBylineText?.runs?.[0]?.text || obj.ownerText?.runs?.[0]?.text || '';
+        const thumb = obj.thumbnail?.thumbnails?.[0]?.url || '';
+        if(title) items.push({ title, artist:channel, ytId:obj.videoId, thumb });
+      }
+      if(Array.isArray(obj)){ obj.forEach(extract); return; }
+      Object.values(obj).forEach(v => { if(typeof v === 'object') extract(v); });
+    }
+    extract(data);
+    
+    // Deduplicate
+    const seen = new Set();
+    const unique = items.filter(t => {
+      if(seen.has(t.ytId)) return false;
+      seen.add(t.ytId);
+      return true;
+    });
+    
+    if(unique.length === 0) return parseYTFallback(html, plTitle, listId);
+    
+    return { 
+      name: plTitle, 
+      platform: 'youtube', 
+      tracks: unique,
+      trackCount: unique.length
+    };
+  } catch(e){
+    return parseYTFallback(html, plTitle, listId);
+  }
+}
+
+function parseYTFallback(html, plTitle, listId){
+  // Try regex extraction of video titles and IDs
+  const tracks = [];
+  const videoRegex = /"videoId":"([^"]+)"[^}]*?"title":\{"runs":\[\{"text":"([^"]+)"/g;
+  let m;
+  const seen = new Set();
+  while((m = videoRegex.exec(html)) !== null){
+    if(!seen.has(m[1])){
+      seen.add(m[1]);
+      tracks.push({ title: m[2], artist:'', ytId: m[1], thumb:'' });
+    }
+  }
+  if(tracks.length === 0) throw new Error('Could not parse YouTube playlist tracks. The playlist may be private.');
+  return { name:plTitle, platform:'youtube', tracks, trackCount:tracks.length };
+}
+
+async function fetchGenericPlaylist(url, platform){
+  showStatus(`Fetching <strong>${platform}</strong> playlist data…`);
+  const proxyUrl = 'https://api.allorigins.win/get?url=' + encodeURIComponent(url);
+  const res = await fetch(proxyUrl);
+  const json = await res.json();
+  if(!json.contents) throw new Error('Could not fetch playlist page. Make sure the URL is correct and the playlist is public.');
+  
+  const html = json.contents;
+  
+  if(platform === 'spotify') return parseSpotify(html, url);
+  if(platform === 'soundcloud') return parseSoundCloud(html, url);
+  if(platform === 'apple') return parseAppleMusic(html, url);
+  if(platform === 'deezer') return parseDeezer(html, url);
+  
+  throw new Error('Platform not yet supported for automatic parsing. Try a Spotify, YouTube, or SoundCloud link.');
+}
+
+function parseSpotify(html, url){
+  // Extract JSON-LD or meta tags
+  const tracks = [];
+  
+  // Method 1: music:song meta tags
+  const songMatches = [...html.matchAll(/meta property="music:song" content="([^"]+)"/g)];
+  const titleMatch = html.match(/meta property="og:title" content="([^"]+)"/);
+  const descMatch = html.match(/meta name="description" content="([^"]+)"/);
+  const imgMatch = html.match(/meta property="og:image" content="([^"]+)"/);
+  
+  const plName = titleMatch ? titleMatch[1] : 'Spotify Playlist';
+  const plImg = imgMatch ? imgMatch[1] : '';
+  
+  // Parse track count from description
+  const countMatch = (descMatch?.[1]||'').match(/(\d+)\s*(?:songs?|items?|tracks?)/i);
+  const trackCount = countMatch ? parseInt(countMatch[1]) : null;
+  
+  // Method 2: Parse from the page's embedded JSON (Spotify's __NEXT_DATA__)
+  const nextDataMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>({.+?})<\/script>/s);
+  if(nextDataMatch){
+    try{
+      const data = JSON.parse(nextDataMatch[1]);
+      const items = data?.props?.pageProps?.state?.data?.entity?.trackList ||
+                    data?.props?.pageProps?.playlistV2?.content?.items ||
+                    [];
+      items.forEach(item => {
+        const t = item?.track || item?.itemV2?.data || item;
+        const name = t?.name || t?.trackName || '';
+        const artists = (t?.artists?.items || t?.artistsWithRoles?.items || [])
+          .map(a => a?.profile?.name || a?.artist?.profile?.name || a?.name || '')
+          .filter(Boolean).join(', ');
+        const imgUrl = t?.albumOfTrack?.coverArt?.sources?.[0]?.url ||
+                       t?.coverArt?.sources?.[0]?.url || '';
+        if(name) tracks.push({ title:name, artist:artists, thumb:imgUrl, ytId:null });
+      });
+    } catch(e){}
+  }
+  
+  // Method 3: Parse from visible text patterns
+  if(tracks.length === 0){
+    // Try extracting from track links in HTML
+    const trackLinks = [...html.matchAll(/href="\/track\/[^"]+">([^<]+)<\/a>/g)];
+    trackLinks.forEach(m => {
+      if(m[1] && m[1].length > 1 && m[1].length < 100)
+        tracks.push({ title: m[1], artist:'', thumb:'', ytId:null });
+    });
+  }
+
+  // Method 4: JSON embedded in script tags
+  if(tracks.length === 0){
+    const scriptMatch = html.match(/Spotify\.Entity\s*=\s*({.+?});\s*<\/script>/s);
+    if(scriptMatch){
+      try{
+        const entity = JSON.parse(scriptMatch[1]);
+        (entity?.tracks?.items || []).forEach(t => {
+          tracks.push({ title: t.name || '', artist: (t.artists||[]).map(a=>a.name).join(', '), thumb:'', ytId:null });
+        });
+      }catch(e){}
+    }
+  }
+
+  if(tracks.length === 0 && trackCount > 0){
+    throw new Error(`Found playlist "${plName}" with ${trackCount} tracks, but couldn't extract song names. Spotify limits external access. Try using the playlist from the Spotify web player and copying individual song names, or try a YouTube/SoundCloud link.`);
+  }
+  if(tracks.length === 0){
+    throw new Error('Could not extract tracks from Spotify. Make sure the playlist is public, or try a YouTube playlist link instead.');
+  }
+  
+  return { name:plName, platform:'spotify', tracks: tracks.slice(0,100), thumb:plImg, trackCount: trackCount || tracks.length };
+}
+
+function parseSoundCloud(html, url){
+  const tracks = [];
+  const titleMatch = html.match(/<title>([^<]+)<\/title>/);
+  const plName = titleMatch ? titleMatch[1].replace(' | SoundCloud','').trim() : 'SoundCloud Playlist';
+  
+  // SoundCloud embeds track data in JSON
+  const dataMatch = html.match(/window\.__sc_hydration\s*=\s*(\[.+?\]);\s*</s);
+  if(dataMatch){
+    try{
+      const hydration = JSON.parse(dataMatch[1]);
+      hydration.forEach(item => {
+        if(item?.hydratable === 'playlist' && item?.data?.tracks){
+          item.data.tracks.forEach(t => {
+            if(t.title) tracks.push({
+              title: t.title,
+              artist: t.user?.username || '',
+              thumb: t.artwork_url || '',
+              ytId: null,
+              scUrl: t.permalink_url
+            });
+          });
+        }
+      });
+    }catch(e){}
+  }
+  
+  if(tracks.length === 0) throw new Error('Could not extract SoundCloud tracks. Make sure the playlist is public.');
+  return { name:plName, platform:'soundcloud', tracks, trackCount:tracks.length };
+}
+
+function parseAppleMusic(html, url){
+  const tracks = [];
+  const titleMatch = html.match(/<title>([^<]+)<\/title>/);
+  const plName = titleMatch ? titleMatch[1].replace(' - Apple Music','').trim() : 'Apple Music Playlist';
+  
+  // Apple Music embeds track data in JSON-LD
+  const jsonLdMatches = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)];
+  jsonLdMatches.forEach(m => {
+    try{
+      const data = JSON.parse(m[1]);
+      const items = data?.track || data?.tracks || [];
+      items.forEach(t => {
+        if(t.name) tracks.push({ title:t.name, artist:t.byArtist?.name||'', thumb:'', ytId:null });
+      });
+    }catch(e){}
+  });
+  
+  // Try server-data JSON
+  if(tracks.length === 0){
+    const serverDataMatch = html.match(/id="serialized-server-data">(\[.+?\])<\/script>/s);
+    if(serverDataMatch){
+      try{
+        const serverData = JSON.parse(serverDataMatch[1]);
+        function findTracks(obj){
+          if(!obj || typeof obj !== 'object') return;
+          if(obj.title && obj.artistName){ tracks.push({title:obj.title, artist:obj.artistName, thumb:obj.artworkURL||'', ytId:null}); return; }
+          if(Array.isArray(obj)){ obj.forEach(findTracks); return; }
+          Object.values(obj).forEach(findTracks);
+        }
+        findTracks(serverData);
+      }catch(e){}
+    }
+  }
+  
+  if(tracks.length === 0) throw new Error('Could not extract Apple Music tracks. Try a Spotify or YouTube playlist link instead.');
+  return { name:plName, platform:'apple', tracks, trackCount:tracks.length };
+}
+
+function parseDeezer(html, url){
+  const tracks = [];
+  const titleMatch = html.match(/<title>([^<]+)<\/title>/);
+  const plName = titleMatch ? titleMatch[1].replace(' - Deezer','').trim() : 'Deezer Playlist';
+  
+  const jsonMatch = html.match(/__DZR_APP_STATE__\s*=\s*({.+?})\s*<\/script>/s);
+  if(jsonMatch){
+    try{
+      const data = JSON.parse(jsonMatch[1]);
+      const songs = data?.PLAYLIST?.SONGS?.data || data?.SONGS?.data || [];
+      songs.forEach(s => {
+        if(s.SNG_TITLE) tracks.push({ title:s.SNG_TITLE, artist:s.ART_NAME||'', thumb:'', ytId:null });
+      });
+    }catch(e){}
+  }
+  
+  if(tracks.length === 0) throw new Error('Could not extract Deezer playlist tracks.');
+  return { name:plName, platform:'deezer', tracks, trackCount:tracks.length };
+}
+
+// ── YOUTUBE SEARCH ─────────────────────────────────
+async function searchYouTube(title, artist){
+  const query = encodeURIComponent((artist ? artist + ' - ' : '') + title + ' official audio');
+  const searchUrl = 'https://www.youtube.com/results?search_query=' + query;
+  const proxyUrl = 'https://api.allorigins.win/get?url=' + encodeURIComponent(searchUrl);
+  
+  const res = await fetch(proxyUrl);
+  const json = await res.json();
+  if(!json.contents) return null;
+  
+  const html = json.contents;
+  
+  // Extract video IDs from search results
+  const videoIdMatch = html.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+  if(videoIdMatch) return videoIdMatch[1];
+  
+  // Fallback: extract from href patterns
+  const hrefMatch = html.match(/\/watch\?v=([a-zA-Z0-9_-]{11})/);
+  if(hrefMatch) return hrefMatch[1];
+  
+  return null;
+}
+
+// ── COBALT DOWNLOAD ────────────────────────────────
+function getCobaltDownloadUrl(ytId, format){
+  const ytUrl = encodeURIComponent('https://www.youtube.com/watch?v=' + ytId);
+  // cobalt.tools accepts direct URL navigation for downloads
+  if(format === 'mp3'){
+    return `https://cobalt.tools/#${encodeURIComponent('https://www.youtube.com/watch?v='+ytId)}`;
+  }
+  return `https://cobalt.tools/#${encodeURIComponent('https://www.youtube.com/watch?v='+ytId)}`;
+}
+
+// Build a direct cobalt API call URL
+function buildCobaltLink(ytId, fmt){
+  // Use the cobalt.tools web interface with auto-redirect for the track
+  const videoUrl = 'https://www.youtube.com/watch?v=' + ytId;
+  return 'https://cobalt.tools/#' + videoUrl;
+}
+
+// ── RENDER TRACKS ──────────────────────────────────
+function renderTracks(trackList){
+  const container = document.getElementById('track-list');
+  container.innerHTML = '';
+  
+  trackList.forEach((track, i) => {
+    const card = document.createElement('div');
+    card.className = 'track-card';
+    card.id = 'track-' + i;
+    
+    const thumbContent = track.thumb 
+      ? `<img src="${track.thumb}" alt="" onerror="this.parentElement.textContent='🎵'"/>`
+      : '🎵';
+    
+    card.innerHTML = `
+      <div class="track-num">${i+1}</div>
+      <div class="track-thumb">${thumbContent}</div>
+      <div class="track-info">
+        <div class="track-title">${escHtml(track.title)}</div>
+        <div class="track-artist">${escHtml(track.artist || '—')}</div>
+      </div>
+      <div class="track-status" id="ts-${i}">
+        <div class="status-dot searching" id="dot-${i}"></div>
+        <span class="btn-track-searching" id="action-${i}">Searching…</span>
+      </div>`;
+    
+    container.appendChild(card);
+  });
+}
+
+function updateTrackResult(i, ytId, title){
+  const dot = document.getElementById('dot-'+i);
+  const action = document.getElementById('action-'+i);
+  if(!dot || !action) return;
+  
+  if(ytId){
+    dot.className = 'status-dot found';
+    const ytUrl = 'https://www.youtube.com/watch?v=' + ytId;
+    const cobaltUrl = buildCobaltLink(ytId, currentFormat);
+    action.outerHTML = `
+      <a class="btn-track-yt" href="${ytUrl}" target="_blank" title="Open on YouTube">▶ YT</a>
+      <a class="btn-track-dl" href="${cobaltUrl}" target="_blank" title="Download via cobalt.tools">
+        ⬇ Download
+      </a>`;
+  } else {
+    dot.className = 'status-dot error';
+    // Fallback: direct YouTube search link
+    const q = encodeURIComponent((tracks[i].artist ? tracks[i].artist+' - ':'')+tracks[i].title);
+    action.outerHTML = `<a class="btn-track-yt" href="https://www.youtube.com/results?search_query=${q}" target="_blank">Search on YT</a>`;
+  }
+}
+
+function escHtml(str){ return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── PLATFORM ICON ──────────────────────────────────
+function platformIcon(p){
+  return {spotify:'🟢',youtube:'▶️',apple:'🍎',amazon:'🎵',deezer:'💚',soundcloud:'🟠',tidal:'⬛'}[p]||'🎵';
+}
+
+// ── MAIN HANDLER ──────────────────────────────────
+async function handleFetch(){
+  const url = document.getElementById('url-input').value.trim();
+  if(!url){ showError('Please paste a playlist URL first.'); return; }
+  
+  hideError();
+  hideProg();
+  document.getElementById('pl-header').classList.remove('show');
+  document.getElementById('legal-notice').style.display = 'none';
+  document.getElementById('track-list').innerHTML = '';
+  document.getElementById('btn-fetch').disabled = true;
+  
+  try{
+    const platform = detectPlatform(url);
+    
+    // If it's already a YouTube playlist, skip extra fetch for YouTube tracks
+    let playlistData;
+    
+    showStatus(`<strong>${platformIcon(platform)} ${platform.charAt(0).toUpperCase()+platform.slice(1)}</strong> playlist detected — fetching tracks…`);
+    
+    playlistData = await fetchPlaylistData(url, platform);
+    tracks = playlistData.tracks;
+    
+    if(!tracks || tracks.length === 0) throw new Error('No tracks found in this playlist.');
+    
+    // Show playlist header
+    const ph = document.getElementById('pl-header');
+    document.getElementById('pl-name').textContent = playlistData.name;
+    const covEl = document.getElementById('pl-cover');
+    if(playlistData.thumb){ covEl.innerHTML = `<img src="${playlistData.thumb}" style="width:72px;height:72px;object-fit:cover;border-radius:12px" onerror="this.parentElement.textContent='${platformIcon(platform)}'"/>`; }
+    else { covEl.textContent = platformIcon(platform); }
+    document.getElementById('pl-meta').innerHTML = `
+      <div class="pl-badge">${platformIcon(platform)} ${platform.charAt(0).toUpperCase()+platform.slice(1)}</div>
+      <div class="pl-badge">🎵 ${tracks.length} tracks</div>`;
+    ph.classList.add('show');
+    document.getElementById('legal-notice').style.display = 'block';
+    
+    // Render all tracks as "searching"
+    renderTracks(tracks);
+    hideStatus();
+    showProg(0, tracks.length);
+    
+    // For YouTube tracks, they already have ytId
+    // For other platforms, search YouTube for each
+    let done = 0;
+    
+    const searchBatch = async (track, i) => {
+      try{
+        let ytId = track.ytId;
+        if(!ytId){
+          ytId = await searchYouTube(track.title, track.artist);
+          tracks[i].ytId = ytId;
+        }
+        ytResults[i] = ytId;
+      }catch(e){
+        ytResults[i] = null;
+      }
+      done++;
+      updateTrackResult(i, ytResults[i]);
+      showProg(done, tracks.length);
+    };
+    
+    // Process in batches of 3 to avoid rate limiting
+    for(let i = 0; i < tracks.length; i += 3){
+      const batch = tracks.slice(i, i+3).map((t,j) => searchBatch(t, i+j));
+      await Promise.all(batch);
+      if(i + 3 < tracks.length) await sleep(400); // small delay between batches
+    }
+    
+    hideProg();
+    showStatus(`<span style="color:var(--green)">✅</span> Done! ${Object.values(ytResults).filter(Boolean).length} of ${tracks.length} tracks matched.`);
+    setTimeout(hideStatus, 4000);
+    
+  }catch(err){
+    hideStatus();
+    hideProg();
+    showError(err.message || 'Something went wrong. Please check the URL and try again.');
+  }
+  
+  document.getElementById('btn-fetch').disabled = false;
+}
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+// ── DOWNLOAD ALL ──────────────────────────────────
+function downloadAll(){
+  const matched = Object.entries(ytResults).filter(([,id])=>id);
+  if(matched.length === 0){ alert('No tracks matched yet. Wait for the search to complete.'); return; }
+  
+  // Open cobalt.tools for each matched track (with a small delay between each)
+  matched.forEach(([i,ytId], n) => {
+    setTimeout(() => {
+      window.open(buildCobaltLink(ytId, currentFormat), '_blank');
+    }, n * 600);
+  });
+  
+  alert(`Opening ${matched.length} download tabs via cobalt.tools.\n\nIf your browser blocks pop-ups, please allow pop-ups for this site.`);
+}
+
+function openAllYT(){
+  const matched = Object.entries(ytResults).filter(([,id])=>id);
+  if(matched.length === 0){ alert('No tracks matched yet.'); return; }
+  matched.slice(0,20).forEach(([i,ytId], n) => {
+    setTimeout(() => { window.open('https://www.youtube.com/watch?v='+ytId,'_blank'); }, n*300);
+  });
+}
+
+// ── ENTER KEY ─────────────────────────────────────
+document.getElementById('url-input').addEventListener('keydown', e => {
+  if(e.key === 'Enter') handleFetch();
+});
+</script>
+</body>
+</html>
